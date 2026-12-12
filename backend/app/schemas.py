@@ -1,7 +1,7 @@
 """The shape of data going into and out of the API."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -60,3 +60,32 @@ class FormDetail(BaseModel):
     thankyou_title: str
     thankyou_message: str
     questions: list[QuestionOut]
+
+# Ids of questions and options are created by the browser.
+ClientId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,32}$")]
+
+QuestionType = Literal[
+    "short_text",
+    "long_text",
+    "multiple_choice",
+    "dropdown",
+    "email",
+    "number",
+    "yes_no",
+    "rating",
+]
+
+
+class OptionIn(BaseModel):
+    id: ClientId
+    label: Annotated[str, StringConstraints(max_length=500)] = ""
+
+
+class QuestionIn(BaseModel):
+    id: ClientId
+    type: QuestionType
+    title: str = ""
+    description: str = ""
+    required: bool = False
+    settings: dict = {}
+    options: list[OptionIn] = []

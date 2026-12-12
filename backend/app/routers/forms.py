@@ -10,8 +10,10 @@ from app.schemas import (
     FormDetail,
     FormSummary,
     FormUpdate,
+    QuestionIn,
     QuestionOut,
 )
+from app.services.questions import save_questions
 
 router = APIRouter(prefix="/api/forms", tags=["forms"])
 
@@ -158,4 +160,14 @@ def unpublish_form(
 ):
     form.status = "draft"
     db.commit()
+    return to_detail(form)
+
+
+@router.put("/{form_id}/questions", response_model=FormDetail)
+def replace_questions(
+    data: list[QuestionIn],
+    form: Form = Depends(get_owned_form),
+    db: Session = Depends(get_db),
+):
+    save_questions(db, form, data)
     return to_detail(form)
