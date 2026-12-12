@@ -3,6 +3,16 @@ import type { FormDetail, FormSummary, Question } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+export class ApiError extends Error {
+  // For a rejected submission: question id -> what is wrong with its answer.
+  constructor(
+    message: string,
+    public errors: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
 async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     method,
@@ -14,7 +24,7 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
     const error = await response.json().catch(() => null);
     const message =
       typeof error?.detail === "string" ? error.detail : "Something went wrong";
-    throw new Error(message);
+    throw new ApiError(message, error?.detail?.errors);
   }
 
   // 204 means "done, nothing to send back" (used by delete).
@@ -36,4 +46,7 @@ export const api = {
     request<FormDetail>(`/api/forms/${id}/unpublish`, "POST"),
   saveQuestions: (id: number, questions: Question[]) =>
     request<FormDetail>(`/api/forms/${id}/questions`, "PUT", questions),
+  getPublicForm: (slug: string) => request<FormDetail>(`/api/public/forms/${slug}`),
+  submitResponse: (slug: string, answers: Record<string, string>) =>
+    request<{ id: string }>(`/api/public/forms/${slug}/responses`, "POST", { answers }),
 };
