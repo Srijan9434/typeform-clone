@@ -7,6 +7,7 @@ from app import models  # noqa: F401  (importing this registers the tables)
 from app.database import Base, SessionLocal, engine
 from app.routers import forms, public, responses
 from app.seed import seed
+from app.security import protect
 
 # Creates any table that does not exist yet.
 Base.metadata.create_all(bind=engine)
@@ -14,6 +15,7 @@ with SessionLocal() as db:
     seed(db)
 
 app = FastAPI(title="Typeform Clone API")
+app.middleware("http")(protect)
 
 # Websites that are allowed to call this API from a browser.
 allowed_origins = os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",")
