@@ -4,11 +4,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import models  # noqa: F401  (importing this registers the tables)
-from app.database import Base, engine
+from app.database import Base, SessionLocal, engine
 from app.routers import forms, public, responses
+from app.seed import seed
 
 # Creates any table that does not exist yet.
 Base.metadata.create_all(bind=engine)
+with SessionLocal() as db:
+    seed(db)
 
 app = FastAPI(title="Typeform Clone API")
 
