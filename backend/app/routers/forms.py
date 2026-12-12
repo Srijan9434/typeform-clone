@@ -1,11 +1,17 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user
 from app.database import get_db
-from app.models import Form, Response, User
-from app.schemas import FormCreate, FormSummary
+from app.models import Form, Option, Question, Response, User
+from app.schemas import (
+    FormCreate,
+    FormDetail,
+    FormSummary,
+    FormUpdate,
+    QuestionOut,
+)
 
 router = APIRouter(prefix="/api/forms", tags=["forms"])
 
@@ -49,3 +55,54 @@ def create_form(
     db.add(form)
     db.commit()
     return to_summary(form, 0)
+
+def get_owned_form(
+    form_id: int,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> Form:
+    """Find the form from the URL, or answer 404."""
+    form = db.get(Form, form_id)
+    if form is None or form.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Form not found")
+    return form
+
+
+def to_detail(form: Form) -> FormDetail:
+    return FormDetail(
+        id=form.id,
+        title=form.title,
+        slug=form.slug,
+        status=form.status,
+        theme=form.theme,
+        thankyou_title=form.thankyou_title,
+        thankyou_message=form.thankyou_message,
+        questions=[
+            QuestionOut.model_validate(q)
+            for q in form.questions
+            if q.deleted_at is None
+        ],
+    )
+
+
+@router.get("/{form_id}", response_model=FormDetail)
+def get_form(form: Form = Depends(get_owned_form)):
+    return to_detail(form)
+
+
+@router.patch("/{form_id}", response_model=FormDetail)
+def update_form(
+    data: FormUpdate,
+    form: Form = Depends(get_owned_form),
+    db: Session = Depends(get_db),
+):
+    for field, value in data.model_dump(exclude_none=True).items():
+        setattr(form, field, value)
+    db.commit()
+    return to_detail(form)
+
+
+@router.delete("/{form_id}", status_code=204)
+def delete_form(form: Form = Depends(get_owned_form), db: Session = Depends(get_db)):
+    db.delete(form)
+    db.commit()
