@@ -40,7 +40,7 @@ export function FormRow({ form, menuOpen, onToggleMenu, ...actions }: FormRowPro
         </span>
         <span className="truncate font-medium">{form.title}</span>
       </Link>
-      <span className="text-sm text-neutral-600">{form.response_count || "-"}</span>
+      <Link href={`/forms/${form.id}/results`} className="text-sm text-neutral-600 hover:underline">{form.response_count || "-"}</Link>
       <span
         className={`w-fit rounded-full px-2 py-0.5 text-xs capitalize ${
           form.status === "published" ? "bg-emerald-100 text-emerald-800" : "bg-neutral-100 text-neutral-600"

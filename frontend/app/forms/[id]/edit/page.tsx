@@ -1,7 +1,7 @@
 "use client";
 
 import { Monitor, Plus, Smartphone, SquareCheck } from "lucide-react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AddQuestionModal } from "@/components/builder/AddQuestionModal";
 import { Canvas } from "@/components/builder/Canvas";
@@ -11,7 +11,7 @@ import { ShareModal } from "@/components/builder/ShareModal";
 import { ThankYouEditor } from "@/components/builder/ThankYouEditor";
 import { TopBar } from "@/components/builder/TopBar";
 import { useFormEditor } from "@/components/builder/useFormEditor";
-import { useToast } from "@/components/ui/Toast";
+
 import { newId, newQuestion } from "@/lib/questionTypes";
 import type { Question, QuestionType } from "@/lib/types";
 
@@ -28,7 +28,7 @@ export default function BuilderPage() {
 
 function Builder() {
   const { id } = useParams<{ id: string }>();
-  const toast = useToast();
+  const router = useRouter();
   const { form, saveState, setQuestions, updateDetails, setPublished } = useFormEditor(Number(id));
   const [selected, setSelected] = useState("");
   const [adding, setAdding] = useState(false);
@@ -69,7 +69,7 @@ function Builder() {
         onRename={(title) => updateDetails({ title })}
         onShare={() => setSharing(true)}
         onPublish={publish}
-        onResults={() => toast("Results page is coming next")}
+        onResults={() => router.push(`/forms/${id}/results`)}
       />
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
