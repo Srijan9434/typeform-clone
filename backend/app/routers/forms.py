@@ -106,3 +106,56 @@ def update_form(
 def delete_form(form: Form = Depends(get_owned_form), db: Session = Depends(get_db)):
     db.delete(form)
     db.commit()
+
+
+@router.post("/{form_id}/duplicate", response_model=FormDetail, status_code=201)
+def duplicate_form(
+    form: Form = Depends(get_owned_form), db: Session = Depends(get_db)
+):
+    copy = Form(
+        owner_id=form.owner_id,
+        title=f"{form.title} (copy)"[:200],
+        theme=dict(form.theme),
+        thankyou_title=form.thankyou_title,
+        thankyou_message=form.thankyou_message,
+    )
+    for question in form.questions:
+        if question.deleted_at is not None:
+            continue
+        copy.questions.append(
+            Question(
+                type=question.type,
+                title=question.title,
+                description=question.description,
+                required=question.required,
+                position=question.position,
+                settings=dict(question.settings),
+                options=[
+                    Option(label=o.label, position=o.position)
+                    for o in question.options
+                ],
+            )
+        )
+    db.add(copy)
+    db.commit()
+    return to_detail(copy)
+
+
+@router.post("/{form_id}/publish", response_model=FormDetail)
+def publish_form(form: Form = Depends(get_owned_form), db: Session = Depends(get_db)):
+    if not any(q.deleted_at is None for q in form.questions):
+        raise HTTPException(
+            status_code=400, detail="Add at least one question before publishing"
+        )
+    form.status = "published"
+    db.commit()
+    return to_detail(form)
+
+
+@router.post("/{form_id}/unpublish", response_model=FormDetail)
+def unpublish_form(
+    form: Form = Depends(get_owned_form), db: Session = Depends(get_db)
+):
+    form.status = "draft"
+    db.commit()
+    return to_detail(form)
