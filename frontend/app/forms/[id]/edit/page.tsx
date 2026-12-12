@@ -1,17 +1,21 @@
 "use client";
 
-import { Monitor, Plus, Smartphone, SquareCheck } from "lucide-react";
+import { Lightbulb, Mic, Plus, Rows3, SendHorizontal, SquareCheck } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AddQuestionModal } from "@/components/builder/AddQuestionModal";
 import { Canvas } from "@/components/builder/Canvas";
+import { ConnectView } from "@/components/builder/ConnectView";
+import { PreviewModal } from "@/components/builder/PreviewModal";
 import { QuestionList } from "@/components/builder/QuestionList";
 import { SettingsPanel } from "@/components/builder/SettingsPanel";
 import { ShareModal } from "@/components/builder/ShareModal";
 import { ThankYouEditor } from "@/components/builder/ThankYouEditor";
-import { TopBar } from "@/components/builder/TopBar";
+import { Toolbar } from "@/components/builder/Toolbar";
+import { TopBar, type BuilderTab } from "@/components/builder/TopBar";
 import { useFormEditor } from "@/components/builder/useFormEditor";
-
+import { WorkflowView } from "@/components/builder/WorkflowView";
+import { useToast } from "@/components/ui/Toast";
 import { newId, newQuestion } from "@/lib/questionTypes";
 import type { Question, QuestionType } from "@/lib/types";
 
@@ -29,11 +33,14 @@ export default function BuilderPage() {
 function Builder() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const toast = useToast();
   const { form, saveState, setQuestions, updateDetails, setPublished } = useFormEditor(Number(id));
   const [selected, setSelected] = useState("");
   const [adding, setAdding] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [mobile, setMobile] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [tab, setTab] = useState<BuilderTab>("Content");
 
   if (!form) return <p className="p-8 text-neutral-500">Loading...</p>;
 
@@ -61,83 +68,109 @@ function Builder() {
     if (await setPublished(true)) setSharing(true);
   }
 
+  const panel = "rounded-xl bg-[#f7f7f8]";
+  const soon = (name: string) => () => toast(`${name} is coming soon`);
+
   return (
-    <div className="flex h-screen flex-col">
+    <div className="flex h-screen flex-col bg-white text-[#3c323e]">
       <TopBar
         form={form}
         saveState={saveState}
+        tab={tab}
+        onTab={setTab}
         onRename={(title) => updateDetails({ title })}
         onShare={() => setSharing(true)}
         onPublish={publish}
         onResults={() => router.push(`/forms/${id}/results`)}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <aside className="flex max-h-56 shrink-0 flex-col border-r border-neutral-200 p-3 md:max-h-none md:w-60">
-          <button
-            onClick={() => setAdding(true)}
-            className="mb-3 flex items-center justify-center gap-1 rounded-lg bg-neutral-900 py-2 text-sm text-white"
-          >
-            <Plus size={15} /> Add content
-          </button>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <QuestionList
-              questions={questions}
-              selectedId={current?.id ?? ""}
-              onSelect={setSelected}
-              onReorder={setQuestions}
-              onDuplicate={duplicate}
-              onDelete={(questionId) => setQuestions(questions.filter((q) => q.id !== questionId))}
-            />
-          </div>
-          <p className="mt-2 border-t border-neutral-200 pt-3 text-xs font-medium text-neutral-500">Endings</p>
-          <button
-            onClick={() => setSelected(ENDING)}
-            className={`mt-1 flex items-center gap-2 rounded-lg p-2 text-left text-xs ${
-              selected === ENDING ? "bg-neutral-200/70" : "hover:bg-neutral-100"
-            }`}
-          >
-            <SquareCheck size={16} /> Thank you screen
-          </button>
-        </aside>
-
-        <main className="flex min-h-0 flex-1 flex-col bg-neutral-100 p-4">
-          <div className="mb-2 flex justify-end gap-1">
-            <button
-              aria-label={mobile ? "Desktop view" : "Mobile view"}
-              onClick={() => setMobile(!mobile)}
-              className="rounded-lg bg-white p-2 shadow-sm"
-            >
-              {mobile ? <Monitor size={16} /> : <Smartphone size={16} />}
-            </button>
-          </div>
-          <div
-            className={`mx-auto flex min-h-0 flex-1 items-center justify-center overflow-y-auto rounded-lg bg-white shadow-sm ${
-              mobile ? "w-full max-w-sm" : "w-full"
-            }`}
-          >
-            {selected === ENDING && <ThankYouEditor form={form} onSave={updateDetails} />}
-            {current && (
-              <Canvas key={current.id} question={current} number={questions.indexOf(current) + 1} onChange={change} />
-            )}
-            {!current && selected !== ENDING && (
-              <button onClick={() => setAdding(true)} className="text-neutral-500 underline">
-                Add your first question
+      <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4 md:flex-row">
+        {tab === "Workflow" && <WorkflowView form={form} />}
+        {tab === "Connect" && <ConnectView />}
+        {tab === "Content" && (
+          <>
+            <aside className="flex max-h-60 shrink-0 flex-col gap-3 md:max-h-none md:w-64">
+              <button onClick={soon("Other layouts")} className={`${panel} hidden items-center gap-3 px-6 py-4 text-sm md:flex`}>
+                <Rows3 size={16} /> Universal mode
               </button>
-            )}
-          </div>
-        </main>
+              <div className={`${panel} flex min-h-0 flex-[3] flex-col p-3`}>
+                <p className="px-2 py-2 text-sm font-medium">Pages</p>
+                <div className="min-h-0 flex-1 overflow-y-auto">
+                  <QuestionList
+                    questions={questions}
+                    selectedId={current?.id ?? ""}
+                    onSelect={setSelected}
+                    onReorder={setQuestions}
+                    onDuplicate={duplicate}
+                    onDelete={(questionId) => setQuestions(questions.filter((q) => q.id !== questionId))}
+                  />
+                </div>
+                <button
+                  onClick={soon("Welcome screen")}
+                  className="mt-2 flex items-center gap-3 rounded-xl border border-dashed border-neutral-300 px-3 py-2 text-sm font-medium"
+                >
+                  <Lightbulb size={15} /> <span className="flex-1 text-left">Add Welcome Screen</span> <Plus size={14} />
+                </button>
+              </div>
+              <div className={`${panel} hidden min-h-0 flex-[2] p-3 md:block`}>
+                <p className="px-2 py-2 text-sm font-medium">Endings</p>
+                <button
+                  onClick={() => setSelected(ENDING)}
+                  className={`flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm ${
+                    selected === ENDING ? "bg-neutral-200/70" : "hover:bg-neutral-100"
+                  }`}
+                >
+                  <SquareCheck size={16} /> Thank you screen
+                </button>
+              </div>
+              <button
+                onClick={soon("AI assistant")}
+                className="hidden items-center gap-2 rounded-xl border border-violet-200 px-4 py-3 text-sm text-neutral-500 md:flex"
+              >
+                <Mic size={15} /> <span className="flex-1 text-left">Ask AI</span> <SendHorizontal size={15} />
+              </button>
+            </aside>
 
-        <aside className="shrink-0 overflow-y-auto border-l border-neutral-200 p-4 md:w-64">
-          {current ? (
-            <SettingsPanel question={current} onChange={change} />
-          ) : (
-            <p className="text-sm text-neutral-500">Click text on the screen to edit it.</p>
-          )}
-        </aside>
+            <main className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+              <Toolbar
+                mobile={mobile}
+                onAdd={() => setAdding(true)}
+                onDesign={soon("Theme design")}
+                onMobile={() => setMobile(!mobile)}
+                onPreview={() => setPreviewing(true)}
+              />
+              <div className="flex min-h-0 flex-1 px-1 py-6 md:px-4 md:py-12">
+                <div
+                  className={`mx-auto flex min-h-0 flex-1 items-center justify-center overflow-y-auto border border-neutral-200 bg-[#fafafa] ${
+                    mobile ? "w-full max-w-sm" : "w-full"
+                  }`}
+                >
+                  {selected === ENDING && <ThankYouEditor form={form} onSave={updateDetails} />}
+                  {current && (
+                    <Canvas key={current.id} question={current} number={questions.indexOf(current) + 1} onChange={change} />
+                  )}
+                  {!current && selected !== ENDING && (
+                    <button onClick={() => setAdding(true)} className="text-neutral-500 underline">
+                      Add your first question
+                    </button>
+                  )}
+                </div>
+              </div>
+            </main>
+
+            <aside className="shrink-0 overflow-y-auto md:w-72">
+              {current ? (
+                <SettingsPanel question={current} onChange={change} />
+              ) : (
+                <p className={`${panel} p-4 text-sm text-neutral-500`}>Click text on the screen to edit it.</p>
+              )}
+            </aside>
+          </>
+        )}
       </div>
 
       {adding && <AddQuestionModal onClose={() => setAdding(false)} onAdd={add} />}
+      {previewing && <PreviewModal form={form} onClose={() => setPreviewing(false)} />}
       {sharing && (
         <ShareModal
           form={form}

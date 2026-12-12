@@ -17,7 +17,7 @@ export function Canvas({ question, number, onChange }: CanvasProps) {
   return (
     <div className="w-full max-w-xl px-8">
       <div className="flex gap-3">
-        <span className="pt-1 text-sm text-blue-700">{number}&rarr;</span>
+        <span className="mt-1 h-fit rounded bg-[#262627] px-1.5 text-xs text-white">{number}</span>
         <div className="min-w-0 flex-1">
           <textarea
             value={question.title}
@@ -52,13 +52,13 @@ function OptionEditor({ question, onChange }: { question: Question; onChange: (c
   return (
     <div className="space-y-2">
       {question.type === "dropdown" && (
-        <p className="flex justify-between border-b border-blue-300 pb-1 text-xl text-blue-300">
+        <p className="flex justify-between border-b border-neutral-400 pb-1 text-xl text-neutral-400">
           Type or select an option <ChevronDown />
         </p>
       )}
       {options.map((option, index) => (
-        <div key={option.id} className="group flex w-72 items-center gap-2 rounded-md border border-blue-300 bg-blue-50 px-2 py-1.5">
-          <span className="flex h-6 w-6 items-center justify-center rounded border border-blue-300 bg-white text-xs">
+        <div key={option.id} className="group flex w-72 items-center gap-2 rounded-md border border-neutral-400 bg-white px-2 py-1.5">
+          <span className="flex h-6 w-6 items-center justify-center rounded border border-neutral-400 bg-white text-xs">
             {String.fromCharCode(65 + (index % 26))}
           </span>
           <input
@@ -79,7 +79,7 @@ function OptionEditor({ question, onChange }: { question: Question; onChange: (c
       ))}
       <button
         onClick={() => onChange({ options: [...options, { id: newId(), label: "" }] })}
-        className="flex items-center gap-1 text-sm text-blue-700 underline"
+        className="flex items-center gap-1 text-sm text-neutral-700 underline"
       >
         <Plus size={14} /> Add choice
       </button>
@@ -91,7 +91,7 @@ function AnswerPreview({ question }: { question: Question }) {
   if (question.type === "rating") {
     const max = Number(question.settings.max ?? 5);
     return (
-      <div className="flex flex-wrap gap-2 text-blue-400">
+      <div className="flex flex-wrap gap-2 text-neutral-400">
         {Array.from({ length: max }, (_, i) => (
           <span key={i} className="flex flex-col items-center text-xs">
             <Star size={36} strokeWidth={1} /> {i + 1}
@@ -105,8 +105,8 @@ function AnswerPreview({ question }: { question: Question }) {
     return (
       <div className="w-40 space-y-2">
         {["Yes", "No"].map((label) => (
-          <div key={label} className="flex items-center gap-2 rounded-md border border-blue-300 bg-blue-50 px-2 py-1.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded border border-blue-300 bg-white text-xs">
+          <div key={label} className="flex items-center gap-2 rounded-md border border-neutral-400 bg-white px-2 py-1.5">
+            <span className="flex h-6 w-6 items-center justify-center rounded border border-neutral-400 bg-white text-xs">
               {label[0]}
             </span>
             {label}
@@ -119,8 +119,8 @@ function AnswerPreview({ question }: { question: Question }) {
   const placeholder = question.type === "email" ? "name@example.com" : "Type your answer here...";
   return (
     <>
-      <p className="border-b border-blue-300 pb-1 text-2xl text-blue-300">{placeholder}</p>
-      <span className="mt-4 inline-flex items-center gap-1 rounded bg-blue-700 px-3 py-1.5 font-medium text-white">
+      <p className="border-b border-neutral-400 pb-1 text-2xl text-neutral-400">{placeholder}</p>
+      <span className="mt-4 inline-flex items-center gap-1 rounded bg-[#3c323e] px-3 py-1.5 font-medium text-white">
         OK <Check size={16} />
       </span>
     </>
