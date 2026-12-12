@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app import models  # noqa: F401  (importing this registers the tables)
 from app.database import Base, engine
+from  app.routers import forms
 
 # Creates any table that does not exist yet.
 Base.metadata.create_all(bind=engine)
@@ -20,7 +21,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
+app.include_router(forms.router)
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
