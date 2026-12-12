@@ -11,6 +11,10 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def new_id() -> str:
+    return uuid4().hex
+
+
 def new_slug() -> str:
     """Short random text used in the public form link."""
     return uuid4().hex[:8]
@@ -44,3 +48,43 @@ class Form(Base):
     updated_at: Mapped[datetime] = mapped_column(default=utc_now, onupdate=utc_now)
 
     owner: Mapped[User] = relationship(back_populates="forms")
+    questions: Mapped[list["Question"]] = relationship(
+        back_populates="form",
+        cascade="all, delete-orphan",
+        order_by="Question.position",
+    )
+
+
+class Question(Base):
+    __tablename__ = "questions"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    form_id: Mapped[int] = mapped_column(ForeignKey("forms.id", ondelete="CASCADE"))
+    type: Mapped[str] = mapped_column(String(30))
+    title: Mapped[str] = mapped_column(Text, default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    required: Mapped[bool] = mapped_column(default=False)
+    position: Mapped[int] = mapped_column(default=0)
+    settings: Mapped[dict] = mapped_column(JSON, default=dict)
+    # Set instead of deleting the row, so old answers still make sense.
+    deleted_at: Mapped[datetime | None] = mapped_column(default=None)
+
+    form: Mapped[Form] = relationship(back_populates="questions")
+    options: Mapped[list["Option"]] = relationship(
+        back_populates="question",
+        cascade="all, delete-orphan",
+        order_by="Option.position",
+    )
+
+
+class Option(Base):
+    __tablename__ = "options"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    question_id: Mapped[str] = mapped_column(
+        ForeignKey("questions.id", ondelete="CASCADE")
+    )
+    label: Mapped[str] = mapped_column(String(500))
+    position: Mapped[int] = mapped_column(default=0)
+
+    question: Mapped[Question] = relationship(back_populates="options")
