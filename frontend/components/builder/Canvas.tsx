@@ -3,6 +3,7 @@
 // The middle area: a live preview of one question, edited in place.
 import { Check, ChevronDown, Plus, Star, X } from "lucide-react";
 import { FIELDS, hasOptions, newId, scaleOf } from "@/lib/questionTypes";
+import { PictureChoices } from "./PictureChoices";
 import type { Question } from "@/lib/types";
 
 interface CanvasProps {
@@ -43,7 +44,7 @@ export function Canvas({ question, number, onChange }: CanvasProps) {
             className="w-full bg-transparent text-base italic opacity-70 outline-none"
           />
           <div className="mt-8">
-            {hasOptions(type) ? <OptionEditor question={question} onChange={set} /> : <AnswerPreview question={question} />}
+            {type === "picture_choice" ? <PictureChoices question={question} onChange={set} /> : hasOptions(type) ? <OptionEditor question={question} onChange={set} /> : <AnswerPreview question={question} />}
             {type === "matrix" && <ColumnEditor question={question} onChange={set} />}
           </div>
         </div>
@@ -54,7 +55,6 @@ export function Canvas({ question, number, onChange }: CanvasProps) {
 
 function OptionEditor({ question, onChange }: EditorProps) {
   const { options, type } = question;
-  const images = (question.settings.images ?? {}) as Record<string, string>;
   const noun = type === "matrix" ? "Row" : "Choice";
 
   return (
@@ -74,21 +74,6 @@ function OptionEditor({ question, onChange }: EditorProps) {
             placeholder={`${noun} ${index + 1}`}
             className="min-w-0 flex-1 bg-transparent outline-none"
           />
-          {type === "picture_choice" && (
-            <>
-              {images[option.id] && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={images[option.id]} alt="" className="h-8 w-10 rounded object-cover" />
-              )}
-              <input
-                aria-label={`Image link for choice ${index + 1}`}
-                value={images[option.id] ?? ""}
-                onChange={(e) => onChange({ settings: { ...question.settings, images: { ...images, [option.id]: e.target.value } } })}
-                placeholder="Image URL"
-                className="w-24 rounded border border-(--accent)/20 bg-transparent px-1 text-xs outline-none"
-              />
-            </>
-          )}
           {options.length > 1 && (
             <button aria-label="Remove choice" onClick={() => onChange({ options: options.filter((o) => o.id !== option.id) })}>
               <X size={14} />
