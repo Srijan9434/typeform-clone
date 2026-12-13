@@ -3,7 +3,7 @@
 // The right sidebar: settings for the selected question.
 import { Plus, Type, Video } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
-import { QUESTION_TYPES, hasOptions, newId } from "@/lib/questionTypes";
+import { QUESTION_TYPES, defaultSettings, hasOptions, newId } from "@/lib/questionTypes";
 import type { Question, QuestionType } from "@/lib/types";
 
 export function SettingsPanel({ question, onChange }: { question: Question; onChange: (q: Question) => void }) {
@@ -14,7 +14,7 @@ export function SettingsPanel({ question, onChange }: { question: Question; onCh
   function changeType(type: QuestionType) {
     let options = hasOptions(type) ? question.options : [];
     if (hasOptions(type) && options.length === 0) options = [{ id: newId(), label: "" }];
-    onChange({ ...question, type, options, settings: type === "rating" ? { max: 5 } : {} });
+    onChange({ ...question, type, options, settings: defaultSettings(type) });
   }
 
   const addRow = (name: string) => (
@@ -55,7 +55,7 @@ export function SettingsPanel({ question, onChange }: { question: Question; onCh
           ))}
         </select>
 
-        <label className="flex cursor-pointer items-center justify-between">
+        <label className={`cursor-pointer items-center justify-between ${question.type === "statement" ? "hidden" : "flex"}`}>
           Required
           <input
             type="checkbox"
@@ -66,7 +66,7 @@ export function SettingsPanel({ question, onChange }: { question: Question; onCh
           />
         </label>
 
-        {question.type === "rating" && (
+        {(question.type === "rating" || question.type === "opinion_scale") && (
           <label className="flex items-center justify-between">
             Scale
             <select

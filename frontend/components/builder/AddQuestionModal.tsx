@@ -1,11 +1,7 @@
 "use client";
 
 // The "Add content" picker. Types we have not built yet are marked "soon".
-import {
-  Calendar, ChartNoAxesColumn, CreditCard, FileUp, Gauge, Image as ImageIcon, Link2, ListOrdered,
-  type LucideIcon, MapPin, Phone, Quote, Scale, Search, Signature, SquareCheck, Table, UserRound,
-  Video, X,
-} from "lucide-react";
+import { CreditCard, FileUp, type LucideIcon, Search, SquareCheck, Video, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { QUESTION_TYPES } from "@/lib/questionTypes";
@@ -13,21 +9,25 @@ import type { QuestionType } from "@/lib/types";
 
 type Item = QuestionType | [label: string, icon: LucideIcon, color: string];
 
-const PINK = "bg-pink-200";
-const VIOLET = "bg-violet-200";
-const GREEN = "bg-emerald-200";
-const GRAY = "bg-neutral-200";
+// "welcome" is a screen rather than a question, so it is handled on its own.
+const WELCOME: Item = ["Welcome Screen", SquareCheck, "bg-neutral-200"];
 
 const GROUPS: { title: string; items: Item[] }[] = [
-  { title: "Contact info", items: [["Contact Info", UserRound, PINK], "email", ["Phone Number", Phone, PINK], ["Address", MapPin, PINK], ["Website", Link2, PINK]] },
-  { title: "Choice", items: ["multiple_choice", "dropdown", ["Picture Choice", ImageIcon, VIOLET], "yes_no", ["Legal", Scale, VIOLET], ["Checkbox", SquareCheck, VIOLET]] },
-  { title: "Rating & ranking", items: [["Net Promoter Score", Gauge, GREEN], ["Opinion Scale", ChartNoAxesColumn, GREEN], "rating", ["Ranking", ListOrdered, GREEN], ["Matrix", Table, GREEN]] },
+  { title: "Contact info", items: ["contact_info", "email", "phone", "address", "website"] },
+  { title: "Choice", items: ["multiple_choice", "dropdown", "picture_choice", "yes_no", "legal", "checkbox"] },
+  { title: "Rating & ranking", items: ["nps", "opinion_scale", "rating", "ranking", "matrix"] },
   { title: "Text & Video", items: ["long_text", "short_text", ["Video and Audio", Video, "bg-sky-200"]] },
-  { title: "Other", items: ["number", ["Date", Calendar, "bg-amber-200"], ["Signature", Signature, "bg-amber-200"], ["Payment", CreditCard, "bg-amber-200"], ["File Upload", FileUp, "bg-amber-200"]] },
-  { title: "Screens", items: [["Welcome Screen", SquareCheck, GRAY], ["Statement", Quote, GRAY]] },
+  { title: "Other", items: ["number", "date", "signature", ["Payment", CreditCard, "bg-amber-200"], ["File Upload", FileUp, "bg-amber-200"]] },
+  { title: "Screens", items: [WELCOME, "statement"] },
 ];
 
-export function AddQuestionModal({ onClose, onAdd }: { onClose: () => void; onAdd: (type: QuestionType) => void }) {
+interface AddQuestionModalProps {
+  onClose: () => void;
+  onAdd: (type: QuestionType) => void;
+  onWelcome: () => void;
+}
+
+export function AddQuestionModal({ onClose, onAdd, onWelcome }: AddQuestionModalProps) {
   const toast = useToast();
   const [search, setSearch] = useState("");
 
@@ -69,13 +69,13 @@ export function AddQuestionModal({ onClose, onAdd }: { onClose: () => void; onAd
                 {group.items
                   .filter((item) => labelOf(item).toLowerCase().includes(search.toLowerCase()))
                   .map((item) => {
-                    const ready = typeof item === "string";
-                    const Icon = ready ? QUESTION_TYPES[item].icon : item[1];
-                    const color = ready ? QUESTION_TYPES[item].color : item[2];
+                    const ready = typeof item === "string" || item === WELCOME;
+                    const Icon = typeof item === "string" ? QUESTION_TYPES[item].icon : item[1];
+                    const color = typeof item === "string" ? QUESTION_TYPES[item].color : item[2];
                     return (
                       <button
                         key={labelOf(item)}
-                        onClick={ready ? () => onAdd(item) : soon(labelOf(item))}
+                        onClick={typeof item === "string" ? () => onAdd(item) : item === WELCOME ? onWelcome : soon(labelOf(item))}
                         className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left text-sm hover:bg-neutral-100"
                       >
                         <span className={`rounded-md p-1.5 ${color}`}>
