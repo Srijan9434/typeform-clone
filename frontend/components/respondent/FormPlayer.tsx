@@ -4,7 +4,10 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toggleLine } from "@/lib/answers";
 import { ApiError } from "@/lib/api";
+import { scaleOf } from "@/lib/questionTypes";
+import { themeStyle } from "@/lib/themes";
 import type { FormDetail } from "@/lib/types";
 import { checkAnswer } from "@/lib/validation";
 import { AnswerInput } from "./AnswerInput";
@@ -28,6 +31,7 @@ export function FormPlayer({ form, onSubmit }: FormPlayerProps) {
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
+  const [started, setStarted] = useState(form.theme.welcome_title === undefined);
   const autoAdvance = useRef<number | undefined>(undefined);
   const movedAt = useRef(0);
 
@@ -35,9 +39,17 @@ export function FormPlayer({ form, onSubmit }: FormPlayerProps) {
   const question = questions[index];
   const value = answers[question?.id] ?? "";
   const isLast = index === questions.length - 1;
-  const answered = questions.filter((q) => answers[q.id]).length;
+  // Statements have nothing to answer, so they do not count towards progress.
+  const answerable = questions.filter((q) => q.type !== "statement");
+  const answered = answerable.filter((q) => answers[q.id]).length;
+  const style = themeStyle(form.theme);
 
   useEffect(() => () => window.clearTimeout(autoAdvance.current), []);
+
+  function start() {
+    movedAt.current = Date.now();
+    setStarted(true);
+  }
 
   function goTo(next: number) {
     window.clearTimeout(autoAdvance.current);
@@ -86,27 +98,40 @@ export function FormPlayer({ form, onSubmit }: FormPlayerProps) {
     if (done || !question || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as HTMLElement;
     const typing = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
+    // These controls need the arrow keys for themselves.
+    const usesArrows = target.matches("textarea, input[type=date], input[type=radio]") || Boolean(target.closest("[data-dropdown]"));
+
+    if (!started) {
+      if (e.key === "Enter" && target.tagName !== "BUTTON") {
+        e.preventDefault();
+        start();
+      }
+      return;
+    }
 
     if (e.key === "Enter") {
-      // A focused button handles Enter itself. Shift+Enter is a new line.
-      if (target.tagName === "BUTTON" || e.shiftKey) return;
+      // A focused button handles Enter itself (except multi-select choices). Shift+Enter is a new line.
+      if ((target.tagName === "BUTTON" && !target.dataset.multi) || e.shiftKey) return;
       e.preventDefault();
       advance();
-    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && target.tagName !== "TEXTAREA" && !target.closest("[data-dropdown]")) {
+    } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !usesArrows) {
       e.preventDefault();
       if (e.key === "ArrowDown") advance();
       else if (index > 0) goTo(index - 1);
     } else if (!typing && e.key.length === 1) {
       // Letter and number shortcuts for choices.
       const key = e.key.toLowerCase();
-      if (question.type === "multiple_choice") {
-        const option = question.options[key.charCodeAt(0) - 97];
-        if (option) pick(option.label);
-      } else if (question.type === "yes_no" && (key === "y" || key === "n")) {
-        pick(key === "y" ? "Yes" : "No");
-      } else if (question.type === "rating") {
-        const n = Number(key);
-        if (n >= 1 && n <= Number(question.settings.max ?? 5)) pick(key);
+      const option = question.options.filter((o) => o.label)[key.charCodeAt(0) - 97];
+      const { type } = question;
+      if ((type === "multiple_choice" || type === "picture_choice") && option) {
+        pick(option.label);
+      } else if ((type === "checkbox" || type === "ranking") && option) {
+        setAnswer(toggleLine(value, option.label));
+      } else if ((type === "yes_no" || type === "legal") && (key === "y" || key === "n")) {
+        const [yes, no] = type === "yes_no" ? ["Yes", "No"] : ["I accept", "I don't accept"];
+        pick(key === "y" ? yes : no);
+      } else if (type === "rating" || type === "opinion_scale" || type === "nps") {
+        if (scaleOf(question).map(String).includes(key)) pick(key);
       }
     }
   }
@@ -119,26 +144,44 @@ export function FormPlayer({ form, onSubmit }: FormPlayerProps) {
 
   if (done || !question) {
     return (
-      <div className="flex h-dvh flex-col items-center justify-center p-8 text-center">
+      <div style={style} className="flex h-dvh flex-col items-center justify-center bg-(--bg) p-8 text-center text-(--fg)">
         <h1 className="text-3xl">{done ? form.thankyou_title : "This form has no questions yet."}</h1>
-        {done && <p className="mt-3 whitespace-pre-wrap text-lg text-neutral-500">{form.thankyou_message}</p>}
+        {done && <p className="mt-3 whitespace-pre-wrap text-lg opacity-70">{form.thankyou_message}</p>}
       </div>
     );
   }
 
-  const arrow = "bg-blue-700 p-2 text-white disabled:opacity-40";
+  if (!started) {
+    return (
+      <div style={style} className="flex h-dvh flex-col items-center justify-center bg-(--bg) p-8 text-center text-(--fg)">
+        <h1 className="text-3xl">{form.theme.welcome_title}</h1>
+        <p className="mt-3 whitespace-pre-wrap text-lg opacity-70">{form.theme.welcome_message}</p>
+        <button onClick={start} className="mt-8 rounded bg-(--accent) px-6 py-2 text-xl font-medium text-(--on-accent)">
+          {form.theme.welcome_button || "Start"}
+        </button>
+        <p className="mt-2 text-xs">
+          press <b>Enter &crarr;</b>
+        </p>
+      </div>
+    );
+  }
+
+  const arrow = "bg-(--accent) p-2 text-(--on-accent) disabled:opacity-40";
 
   return (
-    <div className="relative h-dvh overflow-hidden">
+    <div style={style} className="relative h-dvh overflow-hidden bg-(--bg) text-(--fg)">
       <div
         role="progressbar"
         aria-label="Progress"
         aria-valuenow={answered}
         aria-valuemin={0}
-        aria-valuemax={questions.length}
-        className="absolute inset-x-0 top-0 z-10 h-1 bg-blue-100"
+        aria-valuemax={answerable.length}
+        className="absolute inset-x-0 top-0 z-10 h-1 bg-(--accent)/20"
       >
-        <div className="h-full bg-blue-700 transition-all duration-500" style={{ width: `${(answered / questions.length) * 100}%` }} />
+        <div
+          className="h-full bg-(--accent) transition-all duration-500"
+          style={{ width: `${(answered / Math.max(answerable.length, 1)) * 100}%` }}
+        />
       </div>
 
       <AnimatePresence mode="wait" custom={direction}>
@@ -153,13 +196,13 @@ export function FormPlayer({ form, onSubmit }: FormPlayerProps) {
           className="flex h-full overflow-y-auto px-6 py-16"
         >
           <div className="m-auto flex w-full max-w-2xl gap-3">
-            <span className="pt-1 text-blue-700">{index + 1}&rarr;</span>
+            <span className="pt-1 text-(--accent)">{index + 1}&rarr;</span>
             <div className="min-w-0 flex-1">
               <h1 className="text-2xl">
                 {question.title || "..."}
                 {question.required && <span className="text-red-500"> *</span>}
               </h1>
-              {question.description && <p className="mt-2 text-lg text-neutral-500">{question.description}</p>}
+              {question.description && <p className="mt-2 text-lg opacity-70">{question.description}</p>}
               <div className="mt-8">
                 <AnswerInput question={question} value={value} onType={setAnswer} onPick={pick} />
               </div>
@@ -172,9 +215,9 @@ export function FormPlayer({ form, onSubmit }: FormPlayerProps) {
                 <button
                   onClick={() => advance()}
                   disabled={sending}
-                  className="flex items-center gap-1 rounded bg-blue-700 px-4 py-2 text-lg font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+                  className="flex items-center gap-1 rounded bg-(--accent) px-4 py-2 text-lg font-medium text-(--on-accent) hover:opacity-90 disabled:opacity-50"
                 >
-                  {sending ? "Sending..." : isLast ? "Submit" : "OK"} <Check size={18} />
+                  {sending ? "Sending..." : isLast ? "Submit" : question.type === "statement" ? "Continue" : "OK"} <Check size={18} />
                 </button>
                 <span className="hidden text-xs sm:inline">
                   press <b>Enter &crarr;</b>
