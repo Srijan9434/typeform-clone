@@ -4,7 +4,19 @@ from collections import Counter
 
 from app.models import Form, Question, Response
 
-CHOICE_TYPES = ("multiple_choice", "dropdown", "yes_no", "rating")
+CHOICE_TYPES = (
+    "multiple_choice",
+    "dropdown",
+    "picture_choice",
+    "checkbox",
+    "ranking",
+    "matrix",
+    "yes_no",
+    "legal",
+    "rating",
+    "opinion_scale",
+    "nps",
+)
 
 
 def submitted(form: Form, responses: list[Response]) -> list[Response]:
@@ -15,7 +27,11 @@ def submitted(form: Form, responses: list[Response]) -> list[Response]:
 def result_questions(form: Form, responses: list[Response]) -> list[Question]:
     """Current questions, plus deleted ones that still have answers."""
     answered = {a.question_id for r in responses for a in r.answers}
-    return [q for q in form.questions if q.deleted_at is None or q.id in answered]
+    return [
+        q
+        for q in form.questions
+        if q.type != "statement" and (q.deleted_at is None or q.id in answered)
+    ]
 
 
 def title_of(question: Question) -> str:
@@ -26,8 +42,15 @@ def title_of(question: Question) -> str:
 def expected_labels(question: Question) -> list[str]:
     if question.type == "yes_no":
         return ["Yes", "No"]
-    if question.type == "rating":
+    if question.type == "legal":
+        return ["I accept", "I don't accept"]
+    if question.type in ("rating", "opinion_scale"):
         return [str(n) for n in range(1, int(question.settings.get("max", 5)) + 1)]
+    if question.type == "nps":
+        return [str(n) for n in range(11)]
+    if question.type == "matrix":
+        columns = question.settings.get("columns", [])
+        return [f"{row.label}: {c}" for row in question.options for c in columns]
     return [option.label for option in question.options]
 
 
@@ -47,14 +70,22 @@ def summarise(question: Question, responses: list[Response]) -> dict:
     }
 
     if question.type in CHOICE_TYPES:
-        counts = Counter(values)
+        picks = values
+        if question.type in ("checkbox", "matrix"):
+            # One answer holds several picks, one per line.
+            picks = [line for v in values for line in v.split("\n")]
+        elif question.type == "ranking":
+            # Count which choice people put first.
+            picks = [v.split("\n")[0] for v in values]
+            summary["title"] += " (ranked first)"
+        counts = Counter(picks)
         # Show every choice, even with zero votes, and keep old renamed labels.
         labels = list(dict.fromkeys(expected_labels(question) + list(counts)))
         summary["counts"] = [{"label": x, "count": counts[x]} for x in labels]
     else:
         summary["recent"] = values[:5]
 
-    if question.type in ("rating", "number") and values:
+    if question.type in ("rating", "opinion_scale", "nps", "number") and values:
         summary["average"] = round(sum(float(v) for v in values) / len(values), 2)
 
     return summary

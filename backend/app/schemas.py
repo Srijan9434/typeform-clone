@@ -61,6 +61,7 @@ class FormDetail(BaseModel):
     thankyou_message: str
     questions: list[QuestionOut]
 
+
 # Ids of questions and options are created by the browser.
 ClientId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,32}$")]
 
@@ -73,6 +74,20 @@ QuestionType = Literal[
     "number",
     "yes_no",
     "rating",
+    "contact_info",
+    "phone",
+    "address",
+    "website",
+    "picture_choice",
+    "legal",
+    "checkbox",
+    "nps",
+    "opinion_scale",
+    "ranking",
+    "matrix",
+    "date",
+    "signature",
+    "statement",
 ]
 
 
