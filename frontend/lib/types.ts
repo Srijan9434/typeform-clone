@@ -8,7 +8,21 @@ export type QuestionType =
   | "email"
   | "number"
   | "yes_no"
-  | "rating";
+  | "rating"
+  | "contact_info"
+  | "phone"
+  | "address"
+  | "website"
+  | "picture_choice"
+  | "legal"
+  | "checkbox"
+  | "nps"
+  | "opinion_scale"
+  | "ranking"
+  | "matrix"
+  | "date"
+  | "signature"
+  | "statement";
 
 export interface Option {
   id: string;
