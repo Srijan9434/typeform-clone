@@ -93,7 +93,7 @@ QuestionType = Literal[
 
 class OptionIn(BaseModel):
     id: ClientId
-    label: Annotated[str, StringConstraints(max_length=500)] = ""
+    label: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] = ""
 
 
 class QuestionIn(BaseModel):

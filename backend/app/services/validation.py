@@ -110,7 +110,7 @@ def check_answer(question: Question, value: str) -> str | None:
     if kind == "matrix":
         rows = [x for x in labels if x]
         chosen = read_pairs(value, rows)
-        columns = question.settings.get("columns", [])
+        columns = [c.strip() for c in question.settings.get("columns", [])]
         if chosen is None or any(c not in columns for c in chosen.values()):
             return "Pick from the columns"
         if question.required and len(chosen) < len(set(rows)):

@@ -49,7 +49,7 @@ def expected_labels(question: Question) -> list[str]:
     if question.type == "nps":
         return [str(n) for n in range(11)]
     if question.type == "matrix":
-        columns = question.settings.get("columns", [])
+        columns = [c.strip() for c in question.settings.get("columns", [])]
         return [f"{row.label}: {c}" for row in question.options for c in columns]
     return [option.label for option in question.options]
 
